@@ -1,0 +1,31 @@
+- name: Install MySQL server
+  apt:
+    name: mysql-server
+    state: present
+
+- name: Make sure MySQL is running
+  service:
+    name: mysql
+    state: started
+    enabled: yes
+
+- name: Install Python MySQL library (needed by Ansible)
+  apt:
+    name: python3-pymysql
+    state: present
+
+- name: Create the ridehail database
+  community.mysql.mysql_db:
+    name: ridehail
+    state: present
+    login_unix_socket: /var/run/mysqld/mysqld.sock
+
+- name: Create the app user (web VM only)
+  community.mysql.mysql_user:
+    name: "{{ db_user }}"
+    password: "{{ db_password }}"
+    host: "192.168.56.10"
+    priv: "{{ db_name }}.*:ALL"
+    state: present
+    login_unix_socket: /var/run/mysqld/mysqld.sock
+  no_log: true

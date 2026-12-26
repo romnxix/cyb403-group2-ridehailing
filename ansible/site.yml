@@ -2,3 +2,10 @@
   become: true
   roles:
     - common
+
+- hosts: db
+  become: true
+  vars_files:
+    - secrets.yml
+  roles:
+    - mysql
