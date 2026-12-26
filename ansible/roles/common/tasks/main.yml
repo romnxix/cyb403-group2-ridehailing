@@ -1,0 +1,50 @@
+- name: Update package list
+  apt:
+    update_cache: yes
+    cache_valid_time: 3600
+
+- name: Install common tools
+  apt:
+    name: [curl, vim, net-tools, ufw]
+    state: present
+
+- name: Firewall - allow SSH
+  ufw:
+    rule: allow
+    port: "22"
+    proto: tcp
+
+- name: Firewall - allow the private lab network
+  ufw:
+    rule: allow
+    src: 192.168.56.0/24
+
+- name: Firewall - turn on, block everything else
+  ufw:
+    state: enabled
+    policy: deny
+    direction: incoming
+
+- name: SSH - disable root login
+  lineinfile:
+    path: /etc/ssh/sshd_config
+    regexp: '^#?PermitRootLogin'
+    line: 'PermitRootLogin no'
+    validate: 'sshd -t -f %s'
+  notify: Restart SSH
+
+- name: SSH - limit login attempts
+  lineinfile:
+    path: /etc/ssh/sshd_config
+    regexp: '^#?MaxAuthTries'
+    line: 'MaxAuthTries 3'
+    validate: 'sshd -t -f %s'
+  notify: Restart SSH
+
+- name: SSH - disable X11 forwarding
+  lineinfile:
+    path: /etc/ssh/sshd_config
+    regexp: '^#?X11Forwarding'
+    line: 'X11Forwarding no'
+    validate: 'sshd -t -f %s'
+  notify: Restart SSH
