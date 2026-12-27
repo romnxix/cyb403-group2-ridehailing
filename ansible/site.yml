@@ -9,3 +9,8 @@
     - secrets.yml
   roles:
     - mysql
+
+- hosts: web
+  become: true
+  roles:
+    - apache
