@@ -24,3 +24,20 @@
   register: wsgi
   changed_when: "'already enabled' not in wsgi.stdout"
   notify: Restart Apache
+- name: Install the ridehail site config
+  copy:
+    src: ridehail.conf
+    dest: /etc/apache2/sites-available/ridehail.conf
+  notify: Restart Apache
+
+- name: Disable the default site
+  command: a2dissite 000-default
+  register: dis
+  changed_when: "'already disabled' not in dis.stdout"
+  notify: Restart Apache
+
+- name: Enable the ridehail site
+  command: a2ensite ridehail
+  register: ens
+  changed_when: "'already enabled' not in ens.stdout"
+  notify: Restart Apache
