@@ -12,5 +12,7 @@
 
 - hosts: web
   become: true
+  vars_files:
+    - secrets.yml
   roles:
     - apache

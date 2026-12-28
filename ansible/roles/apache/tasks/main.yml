@@ -16,6 +16,7 @@
       - python3-flask
       - python3-pymysql
       - python3-redis
+      - python3-jwt
       - libapache2-mod-wsgi-py3
     state: present
 
@@ -40,4 +41,14 @@
   command: a2ensite ridehail
   register: ens
   changed_when: "'already enabled' not in ens.stdout"
+  notify: Restart Apache
+
+- name: Write the app config (secrets from the vault)
+  template:
+    src: app.env.j2
+    dest: /etc/ridehail.env
+    owner: root
+    group: www-data
+    mode: "0640"
+  no_log: true
   notify: Restart Apache
