@@ -1,2 +1,2 @@
 .vagrant/
-ansible/secrets.yml
+ansible/.vault_pass

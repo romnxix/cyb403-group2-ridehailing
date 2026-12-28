@@ -19,9 +19,17 @@ Vagrant.configure("2") do |config|
         vb.memory = n[:mem]
         vb.cpus   = 1
       end
-     node.vm.provision "ansible_local" do |a|
+
+      node.vm.provision "shell", run: "always", inline: <<-SHELL
+        cp /vagrant/ansible/.vault_pass /home/vagrant/.vault_pass
+        chown vagrant:vagrant /home/vagrant/.vault_pass
+        chmod 600 /home/vagrant/.vault_pass
+      SHELL
+
+      node.vm.provision "ansible_local" do |a|
         a.provisioning_path = "/vagrant"
         a.playbook = "ansible/site.yml"
+        a.vault_password_file = "/home/vagrant/.vault_pass"
         a.groups = {
           "web" => ["web"],
           "db" => ["db"],
