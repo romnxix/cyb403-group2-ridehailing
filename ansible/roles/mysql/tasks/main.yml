@@ -41,3 +41,10 @@
     state: import
     target: /tmp/schema.sql
     login_unix_socket: /var/run/mysqld/mysqld.sock
+
+- name: Make MySQL listen on the private network IP
+  lineinfile:
+    path: /etc/mysql/mysql.conf.d/mysqld.cnf
+    regexp: '^bind-address'
+    line: 'bind-address = 192.168.56.11'
+  notify: Restart MySQL
