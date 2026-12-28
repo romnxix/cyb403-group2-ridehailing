@@ -1,0 +1,76 @@
+- name: Install Redis server
+  apt:
+    name: redis-server
+    state: present
+
+- name: Make sure Redis is running
+  service:
+    name: redis-server
+    state: started
+    enabled: yes
+
+- name: Redis listens on localhost and its private IP
+  lineinfile:
+    path: /etc/redis/redis.conf
+    regexp: '^bind '
+    line: "bind 127.0.0.1 {{ {'redis1': '192.168.56.12', 'redis2': '192.168.56.13'}[inventory_hostname] }}"
+  notify: Restart Redis
+
+- name: Require a password
+  lineinfile:
+    path: /etc/redis/redis.conf
+    regexp: '^#? ?requirepass '
+    line: "requirepass {{ redis_password }}"
+  no_log: true
+  notify: Restart Redis
+
+- name: Password used to talk to the primary
+  lineinfile:
+    path: /etc/redis/redis.conf
+    regexp: '^#? ?masterauth '
+    line: "masterauth {{ redis_password }}"
+  no_log: true
+  notify: Restart Redis
+
+- name: redis2 follows redis1 (replica)
+  lineinfile:
+    path: /etc/redis/redis.conf
+    regexp: '^#? ?replicaof '
+    line: "replicaof 192.168.56.12 6379"
+  when: inventory_hostname == 'redis2'
+  notify: Restart Redis
+
+- name: Install Redis Sentinel
+  apt:
+    name: redis-sentinel
+    state: present
+
+- name: Check if Sentinel was already configured
+  stat:
+    path: /etc/redis/.sentinel_configured
+  register: sentinel_marker
+
+- name: Write the Sentinel config (first time only)
+  template:
+    src: sentinel.conf.j2
+    dest: /etc/redis/sentinel.conf
+    owner: redis
+    group: redis
+    mode: "0640"
+  when: not sentinel_marker.stat.exists
+  no_log: true
+  notify: Restart Sentinel
+
+- name: Mark Sentinel as configured
+  file:
+    path: /etc/redis/.sentinel_configured
+    state: touch
+    modification_time: preserve
+    access_time: preserve
+  when: not sentinel_marker.stat.exists
+
+- name: Make sure Sentinel is running
+  service:
+    name: redis-sentinel
+    state: started
+    enabled: yes
