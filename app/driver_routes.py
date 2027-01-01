@@ -64,3 +64,31 @@ def update_status(driver_id):
     except RedisError:
         return jsonify(error="cache unavailable, retry"), 503
     return jsonify(driver_id=driver_id, status=status), 200
+
+@drivers_bp.route("/drivers/nearby", methods=["GET"])
+def nearby_drivers():
+    if current_user() is None:
+        return jsonify(error="login required"), 401
+    try:
+        lat = float(request.args["lat"])
+        lon = float(request.args["lon"])
+    except (KeyError, ValueError):
+        return jsonify(error="lat and lon must be numbers"), 400
+    if not (-85 <= lat <= 85 and -180 <= lon <= 180):
+        return jsonify(error="lat or lon out of range"), 400
+
+    found = []
+    try:
+        r = get_redis()
+        matches = r.georadius("drivers:geo", lon, lat, 5, unit="km",
+                              withdist=True, sort="ASC")
+        for driver_id, distance in matches:
+            fresh = r.exists(f"driver:{driver_id}:location")
+            status = r.get(f"driver:{driver_id}:status")
+            if fresh and status == "available":
+                found.append({"driver_id": int(driver_id), "km": distance})
+            if len(found) == 5:
+                break
+    except RedisError:
+        return jsonify(error="cache unavailable, retry"), 503
+    return jsonify(drivers=found), 200

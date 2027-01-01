@@ -45,3 +45,16 @@ print("A sets own status (want 200):", call("PUT", f"/drivers/{id_a}/status", bu
 print("A sets B status   (want 403):", call("PUT", f"/drivers/{id_b}/status", busy, token_a))
 print("No token          (want 401):", call("PUT", f"/drivers/{id_a}/status", busy))
 print("Bad value         (want 400):", call("PUT", f"/drivers/{id_a}/status", {"status": "x"}, token_a))
+near = "/drivers/nearby?lat=7.77&lon=4.56"
+
+
+def listed():
+    return id_a in [d["driver_id"] for d in call("GET", near, token=token_b)[1]["drivers"]]
+
+
+call("PUT", f"/drivers/{id_a}/status", {"status": "available"}, token_a)
+call("POST", f"/drivers/{id_a}/location", spot, token_a)
+print("Available A listed (want True):", listed())
+call("PUT", f"/drivers/{id_a}/status", {"status": "busy"}, token_a)
+print("Busy A listed      (want False):", listed())
+print("No token           (want 401):", call("GET", near))
