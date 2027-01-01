@@ -105,3 +105,5 @@ def me():
     return jsonify(user)
 from driver_routes import drivers_bp
 app.register_blueprint(drivers_bp)
+from ride_routes import rides_bp
+app.register_blueprint(rides_bp)
