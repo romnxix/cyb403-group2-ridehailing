@@ -1,8 +1,9 @@
 import pymysql
-from flask import Blueprint, jsonify, request
+from flask import Blueprint, json, jsonify, request
+from redis.exceptions import RedisError
 
 from driver_routes import current_user
-from redis_client import load_env
+from redis_client import get_redis, load_env
 
 rides_bp = Blueprint("rides", __name__)
 
@@ -73,10 +74,31 @@ def one_ride(ride_id):
     user = current_user()
     if user is None:
         return jsonify(error="login required"), 401
-    rows, _ = query("SELECT * FROM ride_requests WHERE id=%s", [ride_id])
-    if not rows:
-        return jsonify(error="not found"), 404
-    # Ownership check: only the rider who made it may read it
-    if str(rows[0]["rider_id"]) != user["id"]:
+
+    key = f"ride:{ride_id}"
+    ride = None
+    try:
+        cached = get_redis().get(key)
+        if cached:
+            ride = json.loads(cached)
+    except RedisError:
+        pass  # Redis is down: use the database
+
+    source = "hit"
+    if ride is None:
+        source = "miss"
+        rows, _ = query("SELECT * FROM ride_requests WHERE id=%s", [ride_id])
+        if not rows:
+            return jsonify(error="not found"), 404
+        ride = rows[0]
+        try:
+            get_redis().setex(key, 30, json.dumps(ride))
+        except RedisError:
+            pass
+
+    # Ownership check applies to cached data too
+    if str(ride["rider_id"]) != user["id"]:
         return jsonify(error="forbidden"), 403
-    return jsonify(rows[0]), 200
+    response = jsonify(ride)
+    response.headers["X-Cache"] = source
+    return response, 200
