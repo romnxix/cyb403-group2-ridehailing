@@ -1,5 +1,5 @@
 port 26379
-bind 127.0.0.1 {{ {'redis1': '192.168.56.12', 'redis2': '192.168.56.13'}[inventory_hostname] }}
+bind {{ {'redis1': '192.168.56.12', 'redis2': '192.168.56.13'}[inventory_hostname] }} 127.0.0.1
 sentinel announce-ip {{ {'redis1': '192.168.56.12', 'redis2': '192.168.56.13'}[inventory_hostname] }}
 sentinel monitor mymaster 192.168.56.12 6379 2
 sentinel auth-pass mymaster {{ redis_password }}
