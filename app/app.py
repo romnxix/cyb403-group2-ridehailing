@@ -103,3 +103,5 @@ def me():
     if not user:
         return jsonify(error="unauthorized"), 401
     return jsonify(user)
+from driver_routes import drivers_bp
+app.register_blueprint(drivers_bp)
