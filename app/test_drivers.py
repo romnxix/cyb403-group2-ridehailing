@@ -40,3 +40,8 @@ spot = {"lat": 7.77, "lon": 4.56}
 print("A updates A (want 200):", call("POST", f"/drivers/{id_a}/location", spot, token_a))
 print("A updates B (want 403):", call("POST", f"/drivers/{id_b}/location", spot, token_a))
 print("No token   (want 401):", call("POST", f"/drivers/{id_a}/location", spot))
+busy = {"status": "busy"}
+print("A sets own status (want 200):", call("PUT", f"/drivers/{id_a}/status", busy, token_a))
+print("A sets B status   (want 403):", call("PUT", f"/drivers/{id_b}/status", busy, token_a))
+print("No token          (want 401):", call("PUT", f"/drivers/{id_a}/status", busy))
+print("Bad value         (want 400):", call("PUT", f"/drivers/{id_a}/status", {"status": "x"}, token_a))

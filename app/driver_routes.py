@@ -45,3 +45,22 @@ def update_location(driver_id):
     except RedisError:
         return jsonify(error="cache unavailable, retry"), 503
     return jsonify(driver_id=driver_id, ttl=TTL_SECONDS), 200
+
+@drivers_bp.route("/drivers/<int:driver_id>/status", methods=["PUT"])
+def update_status(driver_id):
+    user = current_user()
+    if user is None:
+        return jsonify(error="login required"), 401
+    if user["id"] != str(driver_id) or user["role"] != "driver":
+        return jsonify(error="forbidden"), 403
+
+    body = request.get_json(silent=True) or {}
+    status = body.get("status")
+    if status not in ("available", "busy"):
+        return jsonify(error="status must be available or busy"), 400
+
+    try:
+        get_redis().set(f"driver:{driver_id}:status", status)
+    except RedisError:
+        return jsonify(error="cache unavailable, retry"), 503
+    return jsonify(driver_id=driver_id, status=status), 200
